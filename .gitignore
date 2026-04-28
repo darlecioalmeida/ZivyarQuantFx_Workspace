@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Rust
+/rust_core/target/
+**/target/
+
+# Build and binary artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor files
+*.swp
+*.swo
+.idea/
+.vscode/

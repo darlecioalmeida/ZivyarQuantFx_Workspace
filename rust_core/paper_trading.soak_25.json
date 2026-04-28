@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "total_orders": 25,
+  "symbol": "EURUSD",
+  "lots": 0.01,
+  "action_mode": "BUY",
+  "dry_run": false,
+  "auto_close_after_test": true,
+  "stop_loss": null,
+  "take_profit": null,
+  "endpoint": "tcp://10.211.55.3:5556",
+  "send_timeout_ms": 3000,
+  "recv_timeout_ms": 3000,
+  "report_file": "/tmp/zivyar_paper_soak_25_report.json",
+  "stress_disconnect_every": 0,
+  "stress_disconnect_endpoint": "tcp://127.0.0.1:1"
+}

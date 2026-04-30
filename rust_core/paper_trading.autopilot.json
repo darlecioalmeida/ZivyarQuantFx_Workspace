@@ -1,7 +1,7 @@
 {
   "enabled": true,
-  "total_orders": 5,
-  "symbol": "EURUSD",
+  "total_orders": 2,
+  "symbol": "EURUSD,XAUUSD",
   "lots": 0.01,
   "action_mode": "BUY",
   "dry_run": false,
@@ -16,5 +16,8 @@
   "stress_disconnect_endpoint": "tcp://127.0.0.1:1",
   "autopilot_enabled": true,
   "autopilot_cycle_interval_ms": 2000,
-  "autopilot_max_cycles": 0
+  "autopilot_max_cycles": 1000000,
+  "brain_enabled": true,
+  "brain_gate": false,
+  "brain_persistent": true
 }

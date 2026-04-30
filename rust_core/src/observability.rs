@@ -125,6 +125,7 @@ pub struct OperationalAlertReport {
 }
 
 impl OperationalAlertReport {
+    #[allow(clippy::too_many_arguments)]
     pub fn evaluate(
         cycle_index: u32,
         endpoint: String,
@@ -338,6 +339,7 @@ pub struct OperationalHardeningReport {
 }
 
 impl OperationalHardeningReport {
+    #[allow(clippy::too_many_arguments)]
     pub fn evaluate(
         cycle_index: u32,
         endpoint: String,

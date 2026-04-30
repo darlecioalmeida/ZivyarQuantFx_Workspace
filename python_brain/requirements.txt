@@ -1,0 +1,8 @@
+# ZivyarQuantFx — Python Brain Dependencies
+#
+# Fase 10: LNN Integration
+numpy>=1.26.0
+scipy>=1.11.0
+pandas>=2.0.0
+torch>=2.0          # Liquid Neural Networks (LNNs)
+ncps>=0.0.7         # Neural Circuit Policies (LTC wiring)

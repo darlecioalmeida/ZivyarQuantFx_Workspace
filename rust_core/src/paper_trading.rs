@@ -28,6 +28,20 @@ pub struct PaperTradingCampaignConfig {
     pub autopilot_cycle_interval_ms: u64,
     #[serde(default)]
     pub autopilot_max_cycles: u32,
+    /// Enable the Python brain sidecar. Defaults to true (matches ZIVYAR_BRAIN_ENABLED default).
+    #[serde(default = "default_true")]
+    pub brain_enabled: bool,
+    /// Gate mode: when true, HOLD decisions from the brain block order execution.
+    /// Defaults to false (brain annotates but does not block).
+    #[serde(default)]
+    pub brain_gate: bool,
+    /// Keep the brain process alive between calls. Defaults to true.
+    #[serde(default = "default_true")]
+    pub brain_persistent: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[derive(Debug, Serialize)]
@@ -174,6 +188,7 @@ mod tests {
             symbol_stats: HashMap::new(),
             max_failure_streak: 0,
             failure_ratio: 0.0,
+            recent_trades: vec![],
         }
     }
 

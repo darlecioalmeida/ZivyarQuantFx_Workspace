@@ -325,6 +325,18 @@ bool ExecuteMarketOrder(const string symbol, const string action, const double l
       request.type = ORDER_TYPE_SELL;
       request.price = SymbolInfoDouble(symbol, SYMBOL_BID);
    }
+   else if(action == "MODIFY")
+   {
+      if(!PositionSelect(symbol))
+      {
+         reply = StringFormat("{\"status\":\"ERROR\",\"reason\":\"position_not_found\",\"latency_ms\":%I64d}", GetTickCount() - started_at);
+         return false;
+      }
+      request.action = TRADE_ACTION_SLTP;
+      request.position = (ulong)PositionGetInteger(POSITION_TICKET);
+      if(stop_loss <= 0.0) request.sl = PositionGetDouble(POSITION_SL);
+      if(take_profit <= 0.0) request.tp = PositionGetDouble(POSITION_TP);
+   }
    else
    {
       reply = StringFormat("{\"status\":\"ERROR\",\"reason\":\"invalid_action\",\"latency_ms\":%I64d}", GetTickCount() - started_at);

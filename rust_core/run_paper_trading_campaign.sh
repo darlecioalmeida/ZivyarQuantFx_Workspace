@@ -224,7 +224,13 @@ if hardening is not None and "error" not in hardening:
 if status is not None and "error" not in status:
   sys.exit(0 if status.get('release_ready') else 1)
 sys.exit(2)
+PY
+  exit 0
+fi
 
+if [ "$PRESET" = "promote-release" ]; then
+  RELEASE_CHECK_FILE="${ZIVYAR_RELEASE_CHECK_FILE:-/tmp/zivyar_release_check.json}"
+  PROMOTION_FILE="${ZIVYAR_RELEASE_PROMOTION_FILE:-/tmp/zivyar_release_promotion.json}"
 
   sh "$SCRIPT_DIR/run_paper_trading_campaign.sh" pre-release
 

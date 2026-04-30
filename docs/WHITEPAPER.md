@@ -62,7 +62,7 @@ O alicerce de dados foi estabelecido com sucesso para permitir *Data Ingestion* 
 ## 6. Pipeline de Desenvolvimento Imediato (Roadmap)
 
 * **Fase 2: Motor de Execução (Ativo):** Implementação da via dupla de comunicação. Abertura do socket `REQ` no Rust para enviar comandos transacionais parametrizados (JSON) pela porta 5556, e o socket `REP` no MT5 para acionar o disparo na corretora e devolver a confirmação de latência. O Rust fica no macOS; o MT5 roda no Windows/Parallels apenas como executor.
-* **Fase 3: O Cérebro em Python:** Criação do ambiente Virtual Python 3.11+, integração inicial do sidecar Python via JSON e evolução posterior para `PyO3` e cálculos vetoriais em `NumPy`/`PyTorch` com o *feed* de mercado local.
+* **Fase 3: O Cérebro em Python:** Criação do ambiente Virtual Python 3.11+, integração inicial do sidecar Python via JSON e evolução posterior para cálculos vetoriais em `NumPy`/`PyTorch` com o *feed* de mercado local.
 * **Fase 4: Paper Trading (Validação e Operação):** Rodagem integral do sistema contra servidores reais de *demo* da corretora FBS para avaliação estatística do *Round-Trip Time* (ping de ordem) e estresse do gerenciador de risco simulando desconexões forçadas. Esta fase já está operacional no core Rust, com presets de campanha, relatório JSON e modo autopilot contínuo controlado por ciclo.
 
 	* **Execução prática:** `sh rust_core/run_paper_trading_campaign.sh demo`, `soak-25`, `soak-50`, `soak-100` e `autopilot`.
@@ -77,4 +77,40 @@ O alicerce de dados foi estabelecido com sucesso para permitir *Data Ingestion* 
 * **Fase 6: Hardening Operacional e Release Diário - [CONCLUÍDA]:** Refinamento do uso contínuo com rotina de smoke test, revisão de limites de alerta, retenção ampliada de histórico, e preparação para checkpoints diários de operação. O core já publica um hardening report que marca release readiness com base em alertas, latência e tendência recente.
 	* **Fechamento da fase:** o release checklist diário e o hardening report estão operacionais e podem ser verificados sem rodar campanha.
 
-* **Fase 7: Release Diário e Checkpoint Operacional:** Validação diária com checklist de release, leitura do snapshot consolidado e confirmação de prontidão antes de promover a versão para uso contínuo. O gate padrão agora é o comando `pre-release`, a promoção final é feita por `promote-release`, e o checkpoint diário completo é `daily-release`, com estados claros de aprovação ou bloqueio.
+* **Fase 7: Release Diário e Checkpoint Operacional - [CONCLUÍDA]:** Validação diária com checklist de release, leitura do snapshot consolidado e confirmação de prontidão antes de promover a versão para uso contínuo. O gate padrão agora é o comando `pre-release`, a promoção final é feita por `promote-release`, e o checkpoint diário completo é `daily-release`, com estados claros de aprovação ou bloqueio.
+	* **Correções aplicadas:** Bug crítico no fluxo `promote-release` (bloco mal posicionado dentro do heredoc `release-check`) foi corrigido — o `promote-release` agora tem seu próprio `if [ "$PRESET" = "promote-release" ]` com guard independente.
+
+* **Fase 8: Qualidade de Código e Estimador de Hurst Local - [CONCLUÍDA]:** Refatorações de qualidade e evolução do cérebro Python com cálculo próprio do expoente de Hurst.
+	* **Clamp triplicado removido:** `derive_risk_decision` no core Rust tinha 3 chamadas redundantes a `clamp_f64` com parâmetros idênticos, eliminadas sem alteração de comportamento.
+	* **Timestamp nos logs:** Função `log_ts()` adicionada ao core Rust — linhas operacionais críticas (conexão tick feed, ciclo autopilot) emitem timestamp `epoch_secs.millis`.
+	* **Estimador de Hurst R/S (pura stdlib):** O `python_brain/brain.py` agora inclui `_hurst_rs(prices)` — implementação pura Python sem dependências externas usando análise de Escala R/S e regressão OLS em escala log-log. Quando o `market_context` traz `price_history` (≥ 16 preços mid), o Hurst é calculado localmente e substitui o valor recebido (rastreável via nota `hurst_computed_rs`).
+	* **Testes internos do brain:** `python3 brain.py --test` roda 7 testes unitários de stdlib sem pytest — cobrindo Hurst (séries curtas, trending, mean-reverting), evaluate (ALLOW/HOLD/price_history) e `_market_regime`.
+
+* **Fase 9: Arquitetura Multi-Símbolos e Execução Concorrente - [CONCLUÍDA]:**
+	* **TickFeedClient Hashing:** O ouvinte TCP não descarta mais nenhum ativo; utiliza um `HashMap<String, TickFeedState>` no Rust para receber e armazenar o MarketContext de N ativos simultaneamente na Camada 2.
+	* **Ciclo Multi-Ativo Paralelo:** O `run_campaign_cycle` agora aceita a propriedade `symbols: &[String]`, extraída do CSV em `ZIVYAR_SYMBOL`, e itera perfeitamente as transações sobre os pares solicitados dentro da mesma campanha.
+	* **Isolamento de Risco por Ativo:** O `SessionCooldownState` e o `SessionMetrics` foram refatorados para atuar sobre `HashMap`, permitindo que "streaks de perda" e paradas de emergência em um ativo (ex: `XAUUSD`) não bloqueiem as operações saudáveis no outro (ex: `EURUSD`).
+
+* **Fase 10: Inteligência Avançada (Liquid Neural Networks) - [CONCLUÍDA]:**
+	* **Setup de IA Isolado:** Ambiente virtual (`.venv`) contendo as dependências científicas `torch`, `ncps`, `numpy` e `scipy` formalmente mapeadas no `requirements.txt`.
+	* **LNNPredictor Integrado:** Classe implementada em `python_brain/brain.py` utilizando `ncps.torch.LTC` (Liquid Time-Constant networks) e auto-fiação `AutoNCP`.
+	* **Inferência Dinâmica em Tempo Real:** O `evaluate_order` do Python converte os vetores do Rust (`price_history`) em tensores de log-retornos normalizados e repassa à Rede Líquida, permitindo que a LNN adapte sua confiança sem necessidade de retreinamento estático da EDO contínua. 
+	* **CI/CD Aprovado:** `ci.yml` instala e garante rodagens unitárias do ecossistema PyTorch e NCPS limpas.
+
+* **Fase 11: Otimizador de Portfólio de Inspiração Quântica (QA) - [CONCLUÍDA]:**
+	* **Loop Multi-Fásico de Alocação:** O ciclo do `run_campaign_cycle` foi refatorado de um *stream* puramente sequencial para um loop multi-fásico: 1) Avaliação Total da Carteira, 2) Distribuição Quântica de Pesos e 3) Execução Escalonada.
+	* **Kelly Fracionado e Dinâmico:** O motor agora aloca risco dinamicamente entre os múltiplos ativos (ex: EURUSD e XAUUSD), penalizando o lote no ativo com maior risco sistêmico (`spread * atr`) e recompensando o ativo com a maior `confidence` mapeada pela Rede Líquida. O risco total da carteira é matematicamente protegido pela normalização de lotes.
+
+* **Fase 12: Gestão de Risco Quântica Transacional (Dynamic SL/TP) - [CONCLUÍDA]:**
+	* **Limites de Risco Matemáticos:** O núcleo do Rust agora computa em tempo real os limites transacionais absolutos usando o contexto de volatilidade (`ATR`). Em ordens reais de Compra (`BUY`), o SL é cravado precisamente em `Ask - (1.5 * ATR)` e o TP em `Ask + (3.0 * ATR)` (e o inverso para `SELL`).
+	* **Fechamento de Circuito ZeroMQ:** Estes alvos exatos de preço são embutidos nativamente no payload JSON via IPC. O Gateway MQL5 foi validado para acatar, registrar e posicionar de forma cirúrgica na corretora de imediato as ordens FOK (Fill or Kill). A máquina quantitativa agora protege sua alocação de banca a cada milissegundo de forma autônoma.
+
+* **Fase 13: Centro de Comando (Web Dashboard) - [CONCLUÍDA]:**
+	* **Interface de Observabilidade Premium:** Desenvolvido um dashboard frontend de ponta em React.js + Vite, arquitetado sob princípios de Glassmorphism e tipografia premium (`Inter`/`Outfit`), sem dependência de Tailwind.
+	* **Telemetria de LNNs em Tempo Real:** O dashboard mapeia as saídas da inteligência de Rust para componentes visuais interativos usando `recharts`, plotando a curva de equidade do portfólio (Net P&L) contra o grau de confiança (`confidence`) da Liquid Neural Network minuto a minuto.
+	* **Transparência de Risco:** Visualização instantânea das operações alocadas e fatiadas pela formula de Kelly, contendo win rate e status de mitigação por ATR.
+
+* **Fase 14: Trailing Stop Quântico (Gestão Dinâmica de Posições Abertas) - [CONCLUÍDA]:**
+	* **Módulo `position_tracker.rs`:** Criado em Rust puro, o `PositionTracker` mantém um `HashMap<String, OpenPosition>` com todas as posições vivas da sessão, armazenando ticket, preço de entrada, ATR original, status de break-even e o SL corrente.
+	* **Lógica de Trail em Duas Fases:** Fase 1 (Break-Even) — quando o preço avança 1 ATR no sentido favorável, o SL é movido para o preço de entrada + 10% do ATR, eliminando risco de perda. Fase 2 (Trail Dinâmico) — ao superar 2 ATRs de distância, o SL segue o preço a 1.5 ATR de distância, maximizando captura de lucro.
+	* **Instrução `MODIFY` no Gateway MQL5:** O arquivo `ZMQ_Order_Executor.mq5` recebeu suporte nativo ao comando `TRADE_ACTION_SLTP` via mensagem JSON `action=MODIFY`. O motor envia a instrução ZeroMQ cirurgicamente para o MT5 sem abrir nova posição, apenas reposicionando as barricadas de proteção.

@@ -16,5 +16,8 @@
   "stress_disconnect_endpoint": "tcp://127.0.0.1:1",
   "autopilot_enabled": false,
   "autopilot_cycle_interval_ms": 1000,
-  "autopilot_max_cycles": 1
+  "autopilot_max_cycles": 1,
+  "brain_enabled": true,
+  "brain_gate": false,
+  "brain_persistent": true
 }
